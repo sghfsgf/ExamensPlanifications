@@ -161,3 +161,37 @@ footer {
   nav, form#formSurveillance, #exportPDFBtn, footer { display: none !important; }
   main { max-width: none; padding: 0; }
 }
+#message {
+  margin-top: 15px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+#progressContainer {
+  display: none;
+  width: 100%;
+  background: #ddd;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 6px;
+}
+
+#progressBar {
+  width: 0%;
+  height: 25px;
+  line-height: 25px;
+  text-align: center;
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 4px;
+  transition: width 0.5s ease, background-color 0.5s ease;
+}
+
+#restant {
+  margin-top: 6px;
+  font-weight: 700;
+}
+
+#tableDep {
+  display: none;
+}
