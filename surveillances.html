@@ -456,8 +456,19 @@ document.getElementById('exportPDFBtn').onclick = function () {
   )
     .then(res => res.json())
     .then(data => {
-      if (data.status === 'success') {
-        window.open(data.url, '_blank');
+       if (data.status === 'success') {
+        const win = window.open(data.url, '_blank', 'noopener');
+        if (!win) {
+          messageDiv.style.background = 'transparent';
+          messageDiv.style.padding = '0';
+          messageDiv.innerHTML = '';
+          const lien = document.createElement('a');
+          lien.href = data.url;
+          lien.target = '_blank';
+          lien.rel = 'noopener';
+          lien.textContent = 'Ouvrir le PDF';
+          messageDiv.appendChild(lien);
+        }
       } else {
         alert(data.message || 'Erreur PDF');
       }
