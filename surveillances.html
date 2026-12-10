@@ -289,7 +289,7 @@ form.addEventListener('submit', async e => {
 
   const cleLocal = `surv_cin_${normaliserDep(depChoisi)}_${cin}`;
 
-  if (cinsDejaInscrits.has(cin) || lireDrapeauLocal(cleLocal) {
+   if (cinsDejaInscrits.has(cin) || lireDrapeauLocal(cleLocal)) {
     afficherAlerteDejaChoisi();
     return;
   }
