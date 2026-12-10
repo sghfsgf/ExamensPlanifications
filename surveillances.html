@@ -15,7 +15,7 @@
   <ul>
     <li><a href="index.html">Accueil</a></li>
     <li><a href="examens.html">Examens</a></li>
-    <li><a href="surveillances.html">Surveillances</a></li>
+    <li><a class="actif" href="surveillances.html">Surveillances</a></li>
     <li><a href="convocations.html">Convocations</a></li>
     <li><a href="depots.html">Dépôts</a></li>
     <li><a href="reclamations.html">Réclamations</a></li>
@@ -215,7 +215,14 @@ function afficherAlerteDejaChoisi() {
   messageDiv.style.borderRadius = '5px';
   messageDiv.textContent = MSG_DEJA_CHOISI;
 }
+function lireDrapeauLocal(cle) {
+  try { return localStorage.getItem(cle) === '1'; } catch (_) { return false; }
+}
 
+function ecrireDrapeauLocal(cle) {
+  try { localStorage.setItem(cle, '1'); } catch (_) {}
+}
+    
 cinInput.addEventListener('input', () => {
   cinInput.value = cinInput.value.replace(/\D/g, '').slice(0, 8);
 });
