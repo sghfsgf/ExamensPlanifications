@@ -1,91 +1,58 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#7aa1c4"> 
-<meta charset="UTF-8">
-<title>Accueil - SGH Planification</title>
-<style>
-  /* ================= Styles Globaux ================= */
-  body { font-family: Arial, sans-serif; margin:0; padding:0; background-color:#f4f4f4; }
-  a { text-decoration:none; color:white; }
-  a:hover { text-decoration:underline; opacity:0.8; }
-
-  /* ===== Barre de navigation ===== */
-  nav {
-  background:#5F9EA0;
-  padding:10px;
-  position:sticky;
-  top:0;
-  z-index:1000;
-}
-
-nav ul {
-  list-style:none;
-  display:flex;
-  gap:20px;
-  margin:0;
-  padding:0;
-}
-
-nav ul li a {
-  color:white;
-  text-decoration:none;
-  font-weight:bold;
-  font-size:18px;
-}
-
-nav ul li a:hover {
-  text-decoration:underline;
-}
-  /* ===== Contenu principal ===== */
-  main { padding:20px; }
-  h1 { color:#333; }
-  p { color:#555; line-height:1.5; }
-
-  /* ===== Footer ===== */
-  footer {
-    background-color:#FF8C00;
-    color:white;
-    text-align:center;
-    padding:15px;
-    position:relative;
-    bottom:0;
-    width:100%;
-    font-weight:bold;
-  }
-</style>
+  <meta name="theme-color" content="#7aa1c4">
+  <title>Accueil - SGH Planification</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- ===== Barre de navigation ===== -->
 <nav>
   <ul>
-    <li><a href="index.html">Accueil</a></li>
+    <li><a class="actif" href="index.html">Accueil</a></li>
     <li><a href="examens.html">Examens</a></li>
     <li><a href="surveillances.html">Surveillances</a></li>
-     <li><a href="convocations.html">Convocations</a></li>
+    <li><a href="convocations.html">Convocations</a></li>
     <li><a href="depots.html">Dépôts</a></li>
     <li><a href="reclamations.html">Réclamations</a></li>
   </ul>
 </nav>
 
-<!-- ===== Contenu principal ===== -->
 <main>
   <h1>Bienvenue sur SGH - Planification des Examens</h1>
-  <p>
-    Ce site permet de gérer les calendriers des examens, les surveillances, les dépôts de documents, 
-    ainsi que les réclamations en ligne.
-  </p>
-  <p>
-    Utilisez le menu ci-dessus pour naviguer vers la section souhaitée.
-  </p>
+  <p>Accédez directement à la démarche souhaitée.</p>
+
+  <div class="grille-accueil">
+    <a class="carte-lien" href="surveillances.html">
+      <strong>Choisir un jour de surveillance</strong>
+      <span>CIN (6 à 8 chiffres), nom en arabe et suivi du département.</span>
+    </a>
+    <a class="carte-lien" href="convocations.html">
+      <strong>Télécharger ma convocation PDF</strong>
+      <span>Sélection par département, enseignant et jour.</span>
+    </a>
+    <a class="carte-lien" href="examens.html">
+      <strong>Calendriers des examens</strong>
+      <span>Consulter les créneaux publiés.</span>
+    </a>
+    <a class="carte-lien" href="depots.html">
+      <strong>Dépôts de documents</strong>
+      <span>Transmettre les pièces demandées.</span>
+    </a>
+    <a class="carte-lien" href="reclamations.html">
+      <strong>Réclamations</strong>
+      <span>Signaler une erreur ou un conflit.</span>
+    </a>
+  </div>
 </main>
 
-<!-- ===== Footer ===== -->
 <footer>
   &copy; 2026 SGH pour Planification et Programmation
 </footer>
+
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js')
