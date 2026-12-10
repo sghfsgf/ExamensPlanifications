@@ -110,10 +110,20 @@ footer { background:#FF8C00; color:white; text-align:center; padding:15px; margi
     <option value="">Chargement...</option>
   </select>
 
+
+<label for="cinEnseignant">CIN de l'enseignant (6, 7 ou 8 chiffres)</label>
+  <input type="text"
+         id="cinEnseignant"
+         inputmode="numeric"
+         pattern="[0-9]{6,8}"
+         minlength="6"
+         maxlength="8"
+         placeholder="6, 7 ou 8 chiffres"
+         required>
+
   <label for="nomPrenom">
     Nom et Prenom: Prière de remplir en arabe
   </label>
-
   <input type="text"
          id="nomPrenom"
          required
