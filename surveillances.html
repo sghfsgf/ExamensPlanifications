@@ -265,7 +265,7 @@ form.addEventListener('submit', async e => {
 
   const cleLocal = `surv_cin_${normaliserDep(depChoisi)}_${cin}`;
 
-  if (cinsDejaInscrits.has(cin) || localStorage.getItem(cleLocal) === '1') {
+  if (cinsDejaInscrits.has(cin) || lireDrapeauLocal(cleLocal) {
     afficherAlerteDejaChoisi();
     return;
   }
@@ -301,7 +301,7 @@ form.addEventListener('submit', async e => {
     );
     if (dejaEnBase) {
       cinsDejaInscrits.add(cin);
-      localStorage.setItem(cleLocal, '1');
+      ecrireDrapeauLocal(cleLocal);
       afficherAlerteDejaChoisi();
       return;
     }
@@ -323,7 +323,7 @@ form.addEventListener('submit', async e => {
 
     if (data.status === 'error' && data.message === 'Déjà enregistré') {
       cinsDejaInscrits.add(cin);
-      localStorage.setItem(cleLocal, '1');
+      ecrireDrapeauLocal(cleLocal);
       afficherAlerteDejaChoisi();
       return;
     }
@@ -335,13 +335,13 @@ form.addEventListener('submit', async e => {
 
     if (data.status === 'success') {
       cinsDejaInscrits.add(cin);
-      localStorage.setItem(cleLocal, '1');
+      ecrireDrapeauLocal(cleLocal);
       cinInput.value = '';
       nomInput.value = '';
       jourSelect.value = '';
 
       afficherTableau(depChoisi);
-      resultats.scrollIntoView({ behavior: 'smooth' });
+      resultats.scrollIntoView();
 
       setTimeout(() => {
         messageDiv.style.color = 'white';
@@ -368,7 +368,7 @@ function verifierEtAfficher() {
   clearTimeout(window._autoTimer);
   window._autoTimer = setTimeout(() => {
     afficherTableau(dep);
-    resultats.scrollIntoView({ behavior: 'smooth' });
+   resultats.scrollIntoView();
   }, 300);
 }
 
