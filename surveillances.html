@@ -73,6 +73,9 @@
     </ol>
 
 </div>
+<p style="font-size:14px; color:#475569; margin:0 0 12px;">
+  En cas de blocage (WhatsApp, Messenger), ouvrez cette page dans Chrome ou Safari.
+</p>
 
 <form id="formSurveillance">
 
@@ -84,14 +87,14 @@
     <option value="">Chargement...</option>
   </select>
 
-
-<label for="cinEnseignant">CIN de l'enseignant (6, 7 ou 8 chiffres)</label>
+  <label for="cinEnseignant">CIN de l'enseignant (6, 7 ou 8 chiffres)</label>
   <input type="text"
          id="cinEnseignant"
          inputmode="numeric"
          pattern="[0-9]{6,8}"
          minlength="6"
          maxlength="8"
+         autocomplete="off"
          placeholder="6, 7 ou 8 chiffres"
          required>
 
@@ -100,6 +103,8 @@
   </label>
   <input type="text"
          id="nomPrenom"
+         dir="rtl"
+         lang="ar"
          required
          pattern="[\u0600-\u06FF\s]+"
          title="Veuillez écrire uniquement en arabe"
@@ -108,7 +113,7 @@
   <p id="erreurNom" style="color:red; font-size:14px;"></p>
 
   <label for="jour">Jour</label>
-  <select id="jour" required style="width:300px;">
+  <select id="jour" required>
     <option value="">Chargement...</option>
   </select>
 
