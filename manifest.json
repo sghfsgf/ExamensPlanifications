@@ -1,8 +1,10 @@
 {
+  "id": "/ExamensPlanifications/",
   "name": "SGH Planification",
   "short_name": "FSGFExamens",
   "description": "Planification des examens, surveillances et dépôts",
-  "start_url": "index.html",
+  "start_url": "/ExamensPlanifications/index.html",
+  "scope": "/ExamensPlanifications/",
   "display": "standalone",
   "background_color": "#f0f4f8",
   "theme_color": "#7aa1c4",
