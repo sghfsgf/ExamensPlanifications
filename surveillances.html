@@ -405,7 +405,7 @@ function verifierEtAfficher() {
 async function afficherTableau(departement) {
   if (!departement) return;
 
-  const email = emailInput.value.trim();
+  const email = emailInput.value.trim().toLowerCase();
   if (!email) {
     afficherMessage("Veuillez saisir l'email du chef", 'error');
     return;
@@ -421,9 +421,15 @@ async function afficherTableau(departement) {
       '&email=' + encodeURIComponent(email) +
       '&_t=' + Date.now()
     );
-    const data = await res.json();
+    const texte = await res.text();
+    let data;
+    try {
+      data = JSON.parse(texte);
+    } catch (_) {
+      throw new Error('Réponse non-JSON (cache, compte Google ou quota)');
+    }
 
-    if (data.status === 'error') {
+    if (!res.ok || data.status === 'error') {
       afficherMessage(
         data.message === 'email_dep_error'
           ? 'Email du chef de département incorrect'
@@ -434,7 +440,7 @@ async function afficherTableau(departement) {
     }
 
     tbody.innerHTML = '';
-    cinsDejaInscrits = new Set();
+    const nouveauxCins = new Set();
 
     const liste = data.surveillances || [];
     if (liste.length === 0) {
@@ -447,11 +453,16 @@ async function afficherTableau(departement) {
     } else {
       liste.forEach(s => {
         const cinLigne = extraireCinDepuisNom(s.nom);
-        if (cinLigne) cinsDejaInscrits.add(cinLigne);
+        if (cinLigne) nouveauxCins.add(cinLigne);
+
+        const dateObj = s.date ? new Date(s.date) : null;
+        const dateTxt = dateObj && !Number.isNaN(dateObj.getTime())
+          ? dateObj.toLocaleString('fr-TN')
+          : String(s.date || '');
 
         const tr = document.createElement('tr');
         const valeurs = [
-          new Date(s.date).toLocaleString(),
+          dateTxt,
           s.nom || '',
           s.departement || '',
           s.jour || ''
@@ -466,23 +477,36 @@ async function afficherTableau(departement) {
       });
     }
 
+    cinsDejaInscrits = nouveauxCins;
+
     const inscrits = liste.length;
-    const depInfo = (data.departements || []).find(
-      d => normaliserDep(d.nom) === normaliserDep(departement)
-    );
-    if (!depInfo) return;
+    const depInfo = (data.departements || []).find(d => {
+      const nomDep = typeof d === 'string' ? d : (d?.nom || '');
+      return normaliserDep(nomDep) === normaliserDep(departement);
+    });
 
-    const total = depInfo.nbEnseignants || 1;
+    const total = typeof depInfo === 'object' && depInfo !== null
+      ? Number(depInfo.nbEnseignants) || 0
+      : 0;
+
+    if (!total) {
+      progressBar.style.width = '0%';
+      progressBar.textContent = `${inscrits} inscrit(s)`;
+      progressBar.style.background = '#64748b';
+      restantDiv.textContent = '';
+      return;
+    }
+
     const pct = Math.min(100, Math.round((inscrits / total) * 100));
-
     progressBar.style.width = pct + '%';
     progressBar.textContent = pct + '%';
     progressBar.style.background = pct < 50 ? '#f44336' : pct < 80 ? '#ff9800' : '#4CAF50';
     restantDiv.textContent = 'Restant : ' + Math.max(0, total - inscrits);
-  } catch (_) {
-    afficherMessage('Erreur serveur', 'error');
+  } catch (err) {
+    afficherMessage(err.message || 'Erreur serveur', 'error');
   }
 }
+
 
 document.getElementById('exportPDFBtn').onclick = async function () {
   const dep = depSelect.value;
