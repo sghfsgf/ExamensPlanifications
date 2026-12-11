@@ -157,7 +157,8 @@ Exporter PDF
 &copy; 2026 SGH pour Planification et Programmation
 </footer>
 
-  <script>
+<script src="config.js"></script>
+<script>
 const form = document.getElementById('formSurveillance');
 const submitBtn = form.querySelector('button[type="submit"]');
 const messageDiv = document.getElementById('message');
@@ -172,15 +173,15 @@ const restantDiv = document.getElementById('restant');
 const tableDep = document.getElementById('tableDep');
 const tbody = tableDep.querySelector('tbody');
 const resultats = document.getElementById('resultats');
-    
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyZg4xjXxVHMwezbmL3YgdBN-2vudMsaMQ_ScvSV5MsrJn5Mwk6HdRt_wROb2nFk-jc/exec';
-const MSG_DEJA_CHOISI = 'Monsieur/Madame vous a avez déjà choisit , merci';
+
+const SCRIPT_URL = window.APP_CONFIG?.SCRIPT_URL || '';
+const MSG_DEJA_CHOISI = 'Monsieur/Madame, vous avez déjà choisi, merci.';
 
 let cinsDejaInscrits = new Set();
 
 function normaliserNom(txt) {
   return String(txt || '')
-    .replace(/[\u200E\u200F\u202A-\u202E\u061C]/g, '')
+    .replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069\u061C]/g, '')
     .trim()
     .replace(/\s+/g, ' ');
 }
@@ -193,42 +194,60 @@ function cinValide(valeur) {
   return /^\d{6,8}$/.test(String(valeur || '').trim());
 }
 
+function arabeValide(valeur) {
+  return /^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\s]+$/.test(normaliserNom(valeur));
+}
+
 function extraireCinDepuisNom(valeurColonneB) {
-  const propre = String(valeurColonneB || '')
-    .replace(/[\u200E\u200F\u202A-\u202E\u061C]/g, '')
-    .trim();
+  const propre = normaliserNom(valeurColonneB);
   const m = propre.match(/^(\d{6,8})(?:\D|$)/);
   return m ? m[1] : null;
 }
 
-function afficherErreur(texte) {
+function afficherMessage(texte, type = 'info') {
   messageDiv.style.background = 'transparent';
   messageDiv.style.padding = '0';
-  messageDiv.style.color = 'red';
+  messageDiv.style.borderRadius = '0';
+
+  if (type === 'error') {
+    messageDiv.style.color = 'red';
+  } else if (type === 'warning') {
+    messageDiv.style.background = '#fff3cd';
+    messageDiv.style.color = '#854d0e';
+    messageDiv.style.padding = '10px';
+    messageDiv.style.borderRadius = '5px';
+  } else if (type === 'success') {
+    messageDiv.style.background = '#4CAF50';
+    messageDiv.style.color = 'white';
+    messageDiv.style.padding = '10px';
+    messageDiv.style.borderRadius = '5px';
+  } else {
+    messageDiv.style.color = 'black';
+  }
+
   messageDiv.textContent = texte;
 }
 
-function afficherAlerteDejaChoisi() {
-  messageDiv.style.background = '#fff3cd';
-  messageDiv.style.color = '#854d0e';
-  messageDiv.style.padding = '10px';
-  messageDiv.style.borderRadius = '5px';
-  messageDiv.textContent = MSG_DEJA_CHOISI;
-}
-function lireDrapeauLocal(cle) {
-  try { return localStorage.getItem(cle) === '1'; } catch (_) { return false; }
+function verifierArabe() {
+  const erreur = document.getElementById('erreurNom');
+  const val = nomInput.value.trim();
+  erreur.textContent = val && !arabeValide(val)
+    ? 'Veuillez écrire en arabe uniquement'
+    : '';
 }
 
-function ecrireDrapeauLocal(cle) {
-  try { localStorage.setItem(cle, '1'); } catch (_) {}
-}
-    
 cinInput.addEventListener('input', () => {
   cinInput.value = cinInput.value.replace(/\D/g, '').slice(0, 8);
 });
 
-fetch(SCRIPT_URL + '?_init=' + Date.now())
-  .then(async res => {
+async function chargerInitial() {
+  if (!SCRIPT_URL) {
+    afficherMessage('Configuration manquante : vérifiez config.js.', 'error');
+    return;
+  }
+
+  try {
+    const res = await fetch(SCRIPT_URL + '?_init=' + Date.now());
     const texte = await res.text();
     let data;
     try {
@@ -239,9 +258,7 @@ fetch(SCRIPT_URL + '?_init=' + Date.now())
     if (!res.ok || data.status === 'error') {
       throw new Error(data.message || 'Erreur serveur');
     }
-    return data;
-  })
-  .then(data => {
+
     depSelect.innerHTML = '<option value="">--Choisir--</option>';
     (data.departements || []).forEach(d => {
       const opt = document.createElement('option');
@@ -257,13 +274,14 @@ fetch(SCRIPT_URL + '?_init=' + Date.now())
       opt.textContent = j;
       jourSelect.appendChild(opt);
     });
-  })
-  .catch(err => {
+  } catch (err) {
     depSelect.innerHTML = '<option value="">Erreur de chargement</option>';
     jourSelect.innerHTML = '<option value="">Erreur de chargement</option>';
-    afficherErreur(err.message || 'Impossible de charger les départements');
-  });
+    afficherMessage(err.message || 'Impossible de charger les départements', 'error');
+  }
+}
 
+chargerInitial();
 
 emailInput.addEventListener('blur', verifierEtAfficher);
 depSelect.addEventListener('change', verifierEtAfficher);
@@ -277,45 +295,44 @@ form.addEventListener('submit', async e => {
   const nomArabe = normaliserNom(nomInput.value);
 
   if (!cinValide(cin)) {
-    afficherErreur('Veuillez saisir un CIN valide (6, 7 ou 8 chiffres uniquement).');
+    afficherMessage('Veuillez saisir un CIN valide (6 à 8 chiffres).', 'error');
     cinInput.focus();
     return;
   }
 
   if (!email || !depChoisi || !jourSelect.value || !nomArabe) {
-    afficherErreur('Veuillez remplir tous les champs');
+    afficherMessage('Veuillez remplir tous les champs.', 'error');
     return;
   }
 
-  const cleLocal = `surv_cin_${normaliserDep(depChoisi)}_${cin}`;
+  if (!arabeValide(nomArabe)) {
+    afficherMessage('Veuillez écrire le nom en arabe uniquement.', 'error');
+    nomInput.focus();
+    return;
+  }
 
-   if (cinsDejaInscrits.has(cin) || lireDrapeauLocal(cleLocal)) {
-    afficherAlerteDejaChoisi();
+  if (cinsDejaInscrits.has(cin)) {
+    afficherMessage(MSG_DEJA_CHOISI, 'warning');
     return;
   }
 
   submitBtn.disabled = true;
 
   try {
-    let verifData;
-    try {
-      const verifRes = await fetch(
-        SCRIPT_URL +
-        '?departement=' + encodeURIComponent(depChoisi) +
-        '&email=' + encodeURIComponent(email) +
-        '&_t=' + Date.now()
-      );
-      verifData = await verifRes.json();
-    } catch (_) {
-      afficherErreur('Impossible de vérifier les choix existants. Réessayez.');
-      return;
-    }
+    const verifRes = await fetch(
+      SCRIPT_URL +
+      '?departement=' + encodeURIComponent(depChoisi) +
+      '&email=' + encodeURIComponent(email) +
+      '&_t=' + Date.now()
+    );
+    const verifData = await verifRes.json();
 
     if (verifData.status === 'error') {
-      afficherErreur(
+      afficherMessage(
         verifData.message === 'email_dep_error'
           ? 'Email du chef de département incorrect'
-          : (verifData.message || 'Erreur de vérification')
+          : (verifData.message || 'Erreur de vérification'),
+        'error'
       );
       return;
     }
@@ -325,15 +342,11 @@ form.addEventListener('submit', async e => {
     );
     if (dejaEnBase) {
       cinsDejaInscrits.add(cin);
-      ecrireDrapeauLocal(cleLocal);
-      afficherAlerteDejaChoisi();
+      afficherMessage(MSG_DEJA_CHOISI, 'warning');
       return;
     }
 
-    messageDiv.style.background = 'transparent';
-    messageDiv.style.padding = '0';
-    messageDiv.style.color = 'black';
-    messageDiv.textContent = 'Envoi en cours...';
+    afficherMessage('Envoi en cours...', 'info');
 
     const formData = new FormData();
     formData.append('formType', 'surveillance');
@@ -347,36 +360,25 @@ form.addEventListener('submit', async e => {
 
     if (data.status === 'error' && data.message === 'Déjà enregistré') {
       cinsDejaInscrits.add(cin);
-      ecrireDrapeauLocal(cleLocal);
-      afficherAlerteDejaChoisi();
+      afficherMessage(MSG_DEJA_CHOISI, 'warning');
       return;
     }
 
-    messageDiv.style.background = 'transparent';
-    messageDiv.style.padding = '0';
-    messageDiv.style.color = data.status === 'success' ? 'green' : 'red';
-    messageDiv.textContent = data.message;
-
-    if (data.status === 'success') {
-      cinsDejaInscrits.add(cin);
-      ecrireDrapeauLocal(cleLocal);
-      cinInput.value = '';
-      nomInput.value = '';
-      jourSelect.value = '';
-
-      afficherTableau(depChoisi);
-      resultats.scrollIntoView();
-
-      setTimeout(() => {
-        messageDiv.style.color = 'white';
-        messageDiv.style.background = '#4CAF50';
-        messageDiv.style.padding = '10px';
-        messageDiv.style.borderRadius = '5px';
-        messageDiv.textContent = '✔ Votre choix du jour est bien réussi';
-      }, 300);
+    if (data.status !== 'success') {
+      afficherMessage(data.message || 'Erreur lors de l’enregistrement', 'error');
+      return;
     }
+
+    cinsDejaInscrits.add(cin);
+    cinInput.value = '';
+    nomInput.value = '';
+    jourSelect.value = '';
+
+    await afficherTableau(depChoisi);
+    resultats.scrollIntoView({ behavior: 'smooth' });
+    afficherMessage('Votre choix du jour est bien enregistré.', 'success');
   } catch (_) {
-    afficherErreur('Erreur serveur');
+    afficherMessage('Erreur serveur', 'error');
   } finally {
     submitBtn.disabled = false;
   }
@@ -392,81 +394,93 @@ function verifierEtAfficher() {
   clearTimeout(window._autoTimer);
   window._autoTimer = setTimeout(() => {
     afficherTableau(dep);
-   resultats.scrollIntoView();
+    resultats.scrollIntoView({ behavior: 'smooth' });
   }, 300);
 }
 
-function afficherTableau(departement) {
+async function afficherTableau(departement) {
   if (!departement) return;
 
   const email = emailInput.value.trim();
   if (!email) {
-    afficherErreur("Veuillez saisir l'email du chef");
+    afficherMessage("Veuillez saisir l'email du chef", 'error');
     return;
   }
 
   progressContainer.style.display = 'block';
   tableDep.style.display = 'table';
 
-  fetch(
-    SCRIPT_URL +
-    '?departement=' + encodeURIComponent(departement) +
-    '&email=' + encodeURIComponent(email)
-  )
-    .then(res => res.json())
-    .then(data => {
-      tbody.innerHTML = '';
-      cinsDejaInscrits = new Set();
+  try {
+    const res = await fetch(
+      SCRIPT_URL +
+      '?departement=' + encodeURIComponent(departement) +
+      '&email=' + encodeURIComponent(email) +
+      '&_t=' + Date.now()
+    );
+    const data = await res.json();
 
-      if (!data.surveillances || data.surveillances.length === 0) {
-        tbody.innerHTML = "<tr><td colspan='4'>Aucun choix n'est disponible</td></tr>";
-        return;
-      }
+    if (data.status === 'error') {
+      afficherMessage(
+        data.message === 'email_dep_error'
+          ? 'Email du chef de département incorrect'
+          : (data.message || 'Erreur serveur'),
+        'error'
+      );
+      return;
+    }
 
-      let html = '';
-      data.surveillances.forEach(s => {
+    tbody.innerHTML = '';
+    cinsDejaInscrits = new Set();
+
+    const liste = data.surveillances || [];
+    if (liste.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 4;
+      td.textContent = "Aucun choix n'est disponible";
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    } else {
+      liste.forEach(s => {
         const cinLigne = extraireCinDepuisNom(s.nom);
         if (cinLigne) cinsDejaInscrits.add(cinLigne);
 
-        html += `
-          <tr>
-            <td>${new Date(s.date).toLocaleString()}</td>
-            <td>${s.nom}</td>
-            <td>${s.departement}</td>
-            <td>${s.jour}</td>
-          </tr>`;
+        const tr = document.createElement('tr');
+        const valeurs = [
+          new Date(s.date).toLocaleString(),
+          s.nom || '',
+          s.departement || '',
+          s.jour || ''
+        ];
+        valeurs.forEach((val, idx) => {
+          const td = document.createElement('td');
+          if (idx === 1) td.dir = 'auto';
+          td.textContent = val;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
       });
-      tbody.innerHTML = html;
+    }
 
-      const inscrits = data.surveillances.length;
-      const depInfo = (data.departements || []).find(
-        d => normaliserDep(d.nom) === normaliserDep(departement)
-      );
-      if (!depInfo) return;
+    const inscrits = liste.length;
+    const depInfo = (data.departements || []).find(
+      d => normaliserDep(d.nom) === normaliserDep(departement)
+    );
+    if (!depInfo) return;
 
-      const total = depInfo.nbEnseignants || 1;
-      let pct = Math.round((inscrits / total) * 100);
-      if (pct > 100) pct = 100;
+    const total = depInfo.nbEnseignants || 1;
+    const pct = Math.min(100, Math.round((inscrits / total) * 100));
 
-      progressBar.style.width = pct + '%';
-      progressBar.textContent = pct + '%';
-      progressBar.style.background = pct < 50 ? '#f44336' : pct < 80 ? '#ff9800' : '#4CAF50';
-      restantDiv.textContent = 'Restant : ' + (total - inscrits);
-    })
-    .catch(() => {
-      afficherErreur('Erreur serveur');
-    });
+    progressBar.style.width = pct + '%';
+    progressBar.textContent = pct + '%';
+    progressBar.style.background = pct < 50 ? '#f44336' : pct < 80 ? '#ff9800' : '#4CAF50';
+    restantDiv.textContent = 'Restant : ' + Math.max(0, total - inscrits);
+  } catch (_) {
+    afficherMessage('Erreur serveur', 'error');
+  }
 }
 
-function verifierArabe() {
-  const erreur = document.getElementById('erreurNom');
-  const regex = /^[\u0600-\u06FF\s]+$/;
-  erreur.textContent = !regex.test(nomInput.value)
-    ? '⚠️ Veuillez écrire en arabe uniquement'
-    : '';
-}
-
-document.getElementById('exportPDFBtn').onclick = function () {
+document.getElementById('exportPDFBtn').onclick = async function () {
   const dep = depSelect.value;
   const email = emailInput.value.trim().toLowerCase();
 
@@ -479,37 +493,38 @@ document.getElementById('exportPDFBtn').onclick = function () {
     return;
   }
 
-  fetch(
-    SCRIPT_URL +
-    '?export=pdf' +
-    '&departement=' + encodeURIComponent(dep) +
-    '&email=' + encodeURIComponent(email)
-  )
-    .then(res => res.json())
-    .then(data => {
-       if (data.status === 'success') {
-        const win = window.open(data.url, '_blank', 'noopener');
-        if (!win) {
-          messageDiv.style.background = 'transparent';
-          messageDiv.style.padding = '0';
-          messageDiv.innerHTML = '';
-          const lien = document.createElement('a');
-          lien.href = data.url;
-          lien.target = '_blank';
-          lien.rel = 'noopener';
-          lien.textContent = 'Ouvrir le PDF';
-          messageDiv.appendChild(lien);
-        }
-      } else {
-        alert(data.message || 'Erreur PDF');
+  try {
+    const url =
+      SCRIPT_URL +
+      '?export=pdf' +
+      '&departement=' + encodeURIComponent(dep) +
+      '&email=' + encodeURIComponent(email) +
+      '&_t=' + Date.now();
+
+    const res = await fetch(url);
+    const data = await res.json();
+
+    if (data.status === 'success') {
+      const win = window.open(data.url, '_blank', 'noopener');
+      if (!win) {
+        messageDiv.style.background = 'transparent';
+        messageDiv.style.padding = '0';
+        messageDiv.innerHTML = '';
+        const lien = document.createElement('a');
+        lien.href = data.url;
+        lien.target = '_blank';
+        lien.rel = 'noopener';
+        lien.textContent = 'Ouvrir le PDF';
+        messageDiv.appendChild(lien);
       }
-    })
-    .catch(() => {
-      alert('Erreur serveur PDF');
-    });
+    } else {
+      alert(data.message || 'Erreur PDF');
+    }
+  } catch (err) {
+    alert('Erreur serveur PDF');
+  }
 };
 </script>
-
-
 </body>
 </html>
+
