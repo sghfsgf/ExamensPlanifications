@@ -247,7 +247,7 @@ async function chargerInitial() {
   }
 
   try {
-    const res = await fetch(SCRIPT_URL + '?_init=' + Date.now());
+    const res = await fetch(SCRIPT_URL);
     const texte = await res.text();
     let data;
     try {
