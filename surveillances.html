@@ -290,6 +290,121 @@ chargerInitial();
 emailInput.addEventListener('blur', verifierEtAfficher);
 depSelect.addEventListener('change', verifierEtAfficher);
 
+async function lireJsonReponse(res) {
+  const texte = await res.text();
+  let data;
+  try {
+    data = JSON.parse(texte);
+  } catch (_) {
+    throw new Error('Réponse non-JSON (cache, compte Google ou quota)');
+  }
+  return data;
+}
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+
+  const email = emailInput.value.trim().toLowerCase();
+  const depChoisi = depSelect.value;
+  const cin = cinInput.value.trim();
+  const nomArabe = normaliserNom(nomInput.value);
+
+  if (!SCRIPT_URL) {
+    afficherMessage('Configuration manquante : vérifiez config.js.', 'error');
+    return;
+  }
+
+  if (!cinValide(cin)) {
+    afficherMessage('Veuillez saisir un CIN valide (6 à 8 chiffres).', 'error');
+    cinInput.focus();
+    return;
+  }
+
+  if (!email || !depChoisi || !jourSelect.value || !nomArabe) {
+    afficherMessage('Veuillez remplir tous les champs.', 'error');
+    return;
+  }
+
+  if (!arabeValide(nomArabe)) {
+    afficherMessage('Veuillez écrire le nom en arabe uniquement.', 'error');
+    nomInput.focus();
+    return;
+  }
+
+  if (cinsDejaInscrits.has(cin)) {
+    afficherMessage(MSG_DEJA_CHOISI, 'warning');
+    return;
+  }
+
+  submitBtn.disabled = true;
+
+  try {
+    const verifRes = await fetch(
+      SCRIPT_URL +
+      '?departement=' + encodeURIComponent(depChoisi) +
+      '&email=' + encodeURIComponent(email) +
+      '&_t=' + Date.now()
+    );
+    const verifData = await lireJsonReponse(verifRes);
+
+    if (!verifRes.ok || verifData.status === 'error') {
+      afficherMessage(
+        verifData.message === 'email_dep_error'
+          ? 'Email du chef de département incorrect'
+          : (verifData.message || 'Erreur de vérification'),
+        'error'
+      );
+      return;
+    }
+
+    const dejaEnBase = (verifData.surveillances || []).some(
+      s => extraireCinDepuisNom(s.nom) === cin
+    );
+    if (dejaEnBase) {
+      cinsDejaInscrits.add(cin);
+      afficherMessage(MSG_DEJA_CHOISI, 'warning');
+      return;
+    }
+
+    afficherMessage('Envoi en cours...', 'info');
+
+    const formData = new FormData();
+    formData.append('formType', 'surveillance');
+    formData.append('nomPrenom', `${cin} - ${nomArabe}`);
+    formData.append('email', email);
+    formData.append('departement', depChoisi);
+    formData.append('jour', jourSelect.value);
+
+    const res = await fetch(SCRIPT_URL, { method: 'POST', body: formData });
+    const data = await lireJsonReponse(res);
+
+    if (data.status === 'error' && data.message === 'Déjà enregistré') {
+      cinsDejaInscrits.add(cin);
+      afficherMessage(MSG_DEJA_CHOISI, 'warning');
+      return;
+    }
+
+    if (!res.ok || data.status !== 'success') {
+      afficherMessage(data.message || 'Erreur lors de l’enregistrement', 'error');
+      return;
+    }
+
+    cinsDejaInscrits.add(cin);
+    cinInput.value = '';
+    nomInput.value = '';
+    jourSelect.value = '';
+
+    await afficherTableau(depChoisi);
+    resultats.scrollIntoView({ behavior: 'smooth' });
+    afficherMessage('Votre choix du jour est bien enregistré.', 'success');
+  } catch (err) {
+    afficherMessage(err.message || 'Erreur serveur', 'error');
+  } finally {
+    submitBtn.disabled = false;
+  }
+});
+
+  
 form.addEventListener('submit', async e => {
   e.preventDefault();
 
