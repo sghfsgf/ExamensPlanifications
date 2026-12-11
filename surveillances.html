@@ -239,7 +239,6 @@ function verifierArabe() {
 cinInput.addEventListener('input', () => {
   cinInput.value = cinInput.value.replace(/\D/g, '').slice(0, 8);
 });
-
 async function chargerInitial() {
   if (!SCRIPT_URL) {
     afficherMessage('Configuration manquante : vérifiez config.js.', 'error');
@@ -261,17 +260,21 @@ async function chargerInitial() {
 
     depSelect.innerHTML = '<option value="">--Choisir--</option>';
     (data.departements || []).forEach(d => {
+      const nomDep = typeof d === 'string' ? d : (d?.nom || '');
+      if (!nomDep) return;
       const opt = document.createElement('option');
-      opt.value = d.nom;
-      opt.textContent = d.nom;
+      opt.value = nomDep;
+      opt.textContent = nomDep;
       depSelect.appendChild(opt);
     });
 
     jourSelect.innerHTML = '<option value="">--Choisir--</option>';
     (data.jours || []).forEach(j => {
+      const nomJour = typeof j === 'string' ? j : (j?.nom || j?.label || '');
+      if (!nomJour) return;
       const opt = document.createElement('option');
-      opt.value = j;
-      opt.textContent = j;
+      opt.value = nomJour;
+      opt.textContent = nomJour;
       jourSelect.appendChild(opt);
     });
   } catch (err) {
@@ -280,6 +283,7 @@ async function chargerInitial() {
     afficherMessage(err.message || 'Impossible de charger les départements', 'error');
   }
 }
+
 
 chargerInitial();
 
