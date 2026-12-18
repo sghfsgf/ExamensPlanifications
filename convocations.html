@@ -175,140 +175,141 @@ footer{
 </footer>
 
 <!-- ===== SCRIPT ===== -->
+<script src="config.js?v=20261221"></script>
 <script>
-
-const WEBAPP = "https://script.google.com/macros/s/AKfycbyIynV_Q8bjM-y-O6FpS7fNqhbzyVTwFimMGiu8CfVHQai76eXJ0YeKVQUZdYOalisE/exec";
+const WEBAPP = (window.APP_CONFIG && window.APP_CONFIG.SCRIPT_URL)
+  ? window.APP_CONFIG.SCRIPT_URL
+  : "https://script.google.com/macros/s/AKfycbyIynV_Q8bjM-y-O6FpS7fNqhbzyVTwFimMGiu8CfVHQai76eXJ0YeKVQUZdYOalisE/exec";
 
 let enseignantsData = {};
 
+function base64ToBlob(base64, mimeType) {
+  const byteCharacters = atob(base64);
+  const byteNumbers = new Array(byteCharacters.length);
+  for (let i = 0; i < byteCharacters.length; i++) {
+    byteNumbers[i] = byteCharacters.charCodeAt(i);
+  }
+  return new Blob([new Uint8Array(byteNumbers)], { type: mimeType });
+}
+
 // ===================== CHARGER DEPARTEMENTS =====================
-fetch(WEBAPP)
-.then(res => res.json())
-.then(data => {
-
-  let selectDep = document.getElementById("dep");
-
-  data.departements.forEach(dep => {
-    selectDep.innerHTML += `<option value="${dep.nom}">${dep.nom}</option>`;
-  });
-
-})
-.catch(err => console.log("Erreur départements", err));
-
-
-// ===================== CHARGER ENSEIGNANTS =====================
-document.getElementById("dep")
-.addEventListener("change", function(){
-
-  let dep = this.value;
-
-  document.getElementById("enseignant").innerHTML =
-    "<option>Chargement...</option>";
-
-  document.getElementById("jour").innerHTML =
-    "<option>Choisir jour</option>";
-
-  if(dep === "") return;
-
-  fetch(WEBAPP + "?action=enseignants&dep=" + encodeURIComponent(dep))
-
+fetch(WEBAPP + "?_t=" + Date.now())
   .then(res => res.json())
   .then(data => {
+    const selectDep = document.getElementById("dep");
+    selectDep.innerHTML = "<option value=''>Choisir département</option>";
 
-    enseignantsData = data.enseignants || {};
-
-    let ensSelect = document.getElementById("enseignant");
-
-    ensSelect.innerHTML = "<option value=''>Choisir enseignant</option>";
-
-    for(let nom in enseignantsData){
-      ensSelect.innerHTML += `<option value="${nom}">${nom}</option>`;
-    }
-
+    (data.departements || new Array()).forEach(dep => {
+      const nomDep = typeof dep === "string" ? dep : (dep && dep.nom ? dep.nom : "");
+      if (!nomDep) return;
+      const opt = document.createElement("option");
+      opt.value = nomDep;
+      opt.textContent = nomDep;
+      selectDep.appendChild(opt);
+    });
   })
-  .catch(err => console.log(err));
+  .catch(err => console.error("Erreur départements :", err));
 
+// ===================== CHARGER ENSEIGNANTS =====================
+document.getElementById("dep").addEventListener("change", function () {
+  const dep = this.value;
+  const ensSelect = document.getElementById("enseignant");
+  const jourSelect = document.getElementById("jour");
+
+  ensSelect.innerHTML = "<option value=''>Chargement...</option>";
+  jourSelect.innerHTML = "<option value=''>Choisir jour</option>";
+  document.getElementById("resultat").innerHTML = "";
+
+  if (!dep) {
+    ensSelect.innerHTML = "<option value=''>Choisir enseignant</option>";
+    return;
+  }
+
+  fetch(WEBAPP + "?action=enseignants&dep=" + encodeURIComponent(dep) + "&_t=" + Date.now())
+    .then(res => res.json())
+    .then(data => {
+      enseignantsData = data.enseignants || {};
+      ensSelect.innerHTML = "<option value=''>Choisir enseignant</option>";
+
+      Object.keys(enseignantsData).sort().forEach(nom => {
+        const opt = document.createElement("option");
+        opt.value = nom;
+        opt.textContent = nom;
+        ensSelect.appendChild(opt);
+      });
+    })
+    .catch(err => console.error("Erreur enseignants :", err));
 });
-
 
 // ===================== CHARGER JOURS =====================
-document.getElementById("enseignant")
-.addEventListener("change", function(){
-
-  let nom = this.value;
-
-  let jourSelect = document.getElementById("jour");
-
-  jourSelect.innerHTML = "<option>Chargement...</option>";
-
-  let jours = enseignantsData[nom] || [];
+document.getElementById("enseignant").addEventListener("change", function () {
+  const nom = this.value;
+  const jourSelect = document.getElementById("jour");
+  const jours = enseignantsData[nom] || new Array();
 
   jourSelect.innerHTML = "<option value=''>Choisir jour</option>";
-
   jours.forEach(j => {
-    jourSelect.innerHTML += `<option value="${j}">${j}</option>`;
+    const opt = document.createElement("option");
+    opt.value = j;
+    opt.textContent = j;
+    jourSelect.appendChild(opt);
   });
-
 });
 
+// ===================== GENERER CONVOCATION =====================
+function generer() {
+  const dep = document.getElementById("dep").value;
+  const nom = document.getElementById("enseignant").value;
+  const jour = document.getElementById("jour").value;
+  const loading = document.getElementById("loading");
+  const resultat = document.getElementById("resultat");
 
-// ===================== 252-301 GENERER CONVOCATION =====================
- function generer(){
-
-  let dep = document.getElementById("dep").value;
-  let nom = document.getElementById("enseignant").value;
-  let jour = document.getElementById("jour").value;
-
-  if(dep === "" || nom === "" || jour === ""){
+  if (!dep || !nom || !jour) {
     alert("Remplir tous les champs");
     return;
   }
 
-  document.getElementById("loading").style.display = "block";
+  loading.style.display = "block";
+  resultat.innerHTML = "";
 
   fetch(
     WEBAPP +
     "?action=convocation" +
     "&dep=" + encodeURIComponent(dep) +
     "&nom=" + encodeURIComponent(nom) +
-    "&date=" + encodeURIComponent(jour)
+    "&date=" + encodeURIComponent(jour) +
+    "&_t=" + Date.now()
   )
-  .then(r => r.json())
-  .then(data => {
+    .then(r => r.json())
+    .then(data => {
+      loading.style.display = "none";
 
-    document.getElementById("loading").style.display = "none";
+      if (data.status === "success" && data.pdf) {
+        const pdfBlob = base64ToBlob(data.pdf, "application/pdf");
+        const blobUrl = URL.createObjectURL(pdfBlob);
 
-    if(data.status === "success"){
+        const link = document.createElement("a");
+        link.href = blobUrl;
+        link.download = data.filename || "Convocation.pdf";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
 
-      const link = document.createElement("a");
-      link.href = "data:application/pdf;base64," + data.pdf;
-      link.download = data.filename;
-      link.click();
-
-      document.getElementById("resultat").innerHTML =
-        "✅ Convocation téléchargée";
-
-    } else {
-      alert(data.message);
-    }
-
-  })
-  .catch(err => {
-
-    document.getElementById("loading").style.display = "none";
-    alert("Erreur serveur");
-    console.log(err);
-
-  });
-
+        resultat.innerHTML =
+          '<div style="color:#15803d; font-weight:bold; margin-bottom:8px;">✅ Convocation téléchargée</div>' +
+          '<a href="' + blobUrl + '" download="' + (data.filename || "Convocation.pdf") + '">📥 Télécharger à nouveau</a>';
+      } else {
+        alert(data.message || "Erreur lors de la génération");
+      }
+    })
+    .catch(err => {
+      loading.style.display = "none";
+      alert("Erreur serveur");
+      console.error(err);
+    });
 }
-
- /*  function generer(){
-  alert("⛔ Génération des convocations désactivée temporairement");
-  return;
-}
-  */
 </script>
-
 </body>
 </html>
+
+
