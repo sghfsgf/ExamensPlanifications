@@ -150,7 +150,7 @@
   &copy; 2026 SGH pour Planification et Programmation
 </footer>
 
-<script src="config.js?v=20261218"></script>
+<script src="config.js?v=20261219"></script>
 <script>
 const form = document.getElementById('formSurveillance');
 const submitBtn = form.querySelector('button[type="submit"]');
@@ -167,7 +167,7 @@ const tableDep = document.getElementById('tableDep');
 const tbody = tableDep.querySelector('tbody');
 const resultats = document.getElementById('resultats');
 
-const SCRIPT_URL = window.APP_CONFIG?.SCRIPT_URL || '';
+const SCRIPT_URL = (window.APP_CONFIG && window.APP_CONFIG.SCRIPT_URL) ? window.APP_CONFIG.SCRIPT_URL : '';
 const MSG_DEJA_CHOISI = 'Monsieur/Madame, vous avez déjà choisi, merci.';
 
 let cinsDejaInscrits = new Set();
@@ -197,7 +197,7 @@ function extraireCinDepuisNom(valeurColonneB) {
   return m ? m[1] : null;
 }
 
-function afficherMessage(texte, type = 'info') {
+function afficherMessage(texte, type) {
   messageDiv.style.background = 'transparent';
   messageDiv.style.padding = '0';
   messageDiv.style.borderRadius = '0';
@@ -229,7 +229,7 @@ function verifierArabe() {
     : '';
 }
 
-cinInput.addEventListener('input', () => {
+cinInput.addEventListener('input', function () {
   cinInput.value = cinInput.value.replace(/\D/g, '').slice(0, 8);
 });
 
@@ -237,7 +237,7 @@ async function lireJsonReponse(res) {
   const texte = await res.text();
   try {
     return JSON.parse(texte);
-  } catch (_) {
+  } catch (e) {
     throw new Error('Réponse non-JSON reçue du serveur');
   }
 }
@@ -257,8 +257,8 @@ async function chargerInitial() {
     }
 
     depSelect.innerHTML = '<option value="">--Choisir--</option>';
-    (data.departements || []).forEach(d => {
-      const nomDep = typeof d === 'string' ? d : (d?.nom || '');
+    (data.departements || []).forEach(function (d) {
+      const nomDep = typeof d === 'string' ? d : (d && d.nom ? d.nom : '');
       if (!nomDep) return;
       const opt = document.createElement('option');
       opt.value = nomDep;
@@ -267,8 +267,8 @@ async function chargerInitial() {
     });
 
     jourSelect.innerHTML = '<option value="">--Choisir--</option>';
-    (data.jours || []).forEach(j => {
-      const nomJour = typeof j === 'string' ? j : (j?.nom || j?.label || '');
+    (data.jours || []).forEach(function (j) {
+      const nomJour = typeof j === 'string' ? j : (j && (j.nom || j.label) ? (j.nom || j.label) : '');
       if (!nomJour) return;
       const opt = document.createElement('option');
       opt.value = nomJour;
@@ -287,7 +287,7 @@ chargerInitial();
 emailInput.addEventListener('blur', verifierEtAfficher);
 depSelect.addEventListener('change', verifierEtAfficher);
 
-form.addEventListener('submit', async e => {
+form.addEventListener('submit', async function (e) {
   e.preventDefault();
 
   const email = emailInput.value.trim().toLowerCase();
@@ -343,20 +343,18 @@ form.addEventListener('submit', async e => {
       return;
     }
 
-    const dejaEnBase = (verifData.surveillances || []).some(
-      s => extraireCinDepuisNom(s.nom) === cin
-    );
+    const dejaEnBase = (verifData.surveillances || []).some(function (s) {
+      return extraireCinDepuisNom(s.nom) === cin;
+    });
     if (dejaEnBase) {
       cinsDejaInscrits.add(cin);
       afficherMessage(MSG_DEJA_CHOISI, 'warning');
       return;
-    }
-
-    afficherMessage('Envoi en cours...', 'info');
-
-    const formData = new FormData();
+}
+afficherMessage('Envoi en cours...', 'info');
+const formData = new FormData();
 formData.append('formType', 'surveillance');
-formData.append('nomPrenom', ${cin} - ${nomArabe});
+formData.append('nomPrenom', cin + ' - ' + nomArabe);
 formData.append('email', email);
 formData.append('departement', depChoisi);
 formData.append('jour', jourSelect.value);
@@ -390,7 +388,7 @@ const dep = depSelect.value;
 const emailOk = /^[^\s@]+@[^\s@]+.[^\s@]+$/.test(email);
 if (!emailOk || !dep) return;
 clearTimeout(window._autoTimer);
-window._autoTimer = setTimeout(() => {
+window._autoTimer = setTimeout(function () {
 afficherTableau(dep);
 resultats.scrollIntoView({ behavior: 'smooth' });
 }, 300);
@@ -432,7 +430,7 @@ td.textContent = "Aucun choix n'est disponible";
 tr.appendChild(td);
 tbody.appendChild(tr);
 } else {
-liste.forEach(s => {
+liste.forEach(function (s) {
 const cinLigne = extraireCinDepuisNom(s.nom);
 if (cinLigne) nouveauxCins.add(cinLigne);
 const dateObj = s.date ? new Date(s.date) : null;
@@ -446,7 +444,7 @@ s.nom || '',
 s.departement || '',
 s.jour || ''
 ];
-valeurs.forEach((val, idx) => {
+valeurs.forEach(function (val, idx) {
 const td = document.createElement('td');
 if (idx === 1) td.dir = 'auto';
 td.textContent = val;
@@ -457,8 +455,8 @@ tbody.appendChild(tr);
 }
 cinsDejaInscrits = nouveauxCins;
 const inscrits = liste.length;
-const depInfo = (data.departements || []).find(d => {
-const nomDep = typeof d === 'string' ? d : (d?.nom || '');
+const depInfo = (data.departements || []).find(function (d) {
+const nomDep = typeof d === 'string' ? d : (d && d.nom ? d.nom : '');
 return normaliserDep(nomDep) === normaliserDep(departement);
 });
 const total = typeof depInfo === 'object' && depInfo !== null
@@ -466,7 +464,7 @@ const total = typeof depInfo === 'object' && depInfo !== null
 : 0;
 if (!total) {
 progressBar.style.width = '0%';
-progressBar.textContent = ${inscrits} inscrit(s);
+progressBar.textContent = inscrits + ' inscrit(s)';
 progressBar.style.background = '#64748b';
 restantDiv.textContent = '';
 return;
@@ -520,4 +518,14 @@ alert(data.message || 'Erreur PDF');
 alert('Erreur serveur PDF');
 }
 };
+} catch (err) {
+      alert('Erreur serveur PDF');
+    }
+  };
+</script>
+</body>
+</html>
+
+
+
 
