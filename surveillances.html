@@ -479,53 +479,49 @@ afficherMessage(err.message || 'Erreur serveur', 'error');
 }
 }
 document.getElementById('exportPDFBtn').onclick = async function () {
-const dep = depSelect.value;
-const email = emailInput.value.trim().toLowerCase();
-if (!dep) {
-alert('Choisir un département');
-return;
-}
-if (!email) {
-alert('Saisir email chef département');
-return;
-}
-try {
-const url =
-SCRIPT_URL +
-'?export=pdf' +
-'&departement=' + encodeURIComponent(dep) +
-'&email=' + encodeURIComponent(email) +
-'&_t=' + Date.now();
-const res = await fetch(url);
-const data = await lireJsonReponse(res);
-if (data.status === 'success') {
-const win = window.open(data.url, '_blank', 'noopener');
-if (!win) {
-messageDiv.style.background = 'transparent';
-messageDiv.style.padding = '0';
-messageDiv.innerHTML = '';
-const lien = document.createElement('a');
-lien.href = data.url;
-lien.target = '_blank';
-lien.rel = 'noopener';
-lien.textContent = 'Ouvrir le PDF';
-messageDiv.appendChild(lien);
-}
-} else {
-alert(data.message || 'Erreur PDF');
-}
-} catch (err) {
-alert('Erreur serveur PDF');
-}
-};
-} catch (err) {
-      alert('Erreur serveur PDF');
+  const dep = depSelect.value;
+  const email = emailInput.value.trim().toLowerCase();
+
+  if (!dep) {
+    alert('Choisir un département');
+    return;
+  }
+  if (!email) {
+    alert('Saisir email chef département');
+    return;
+  }
+
+  try {
+    const url =
+      SCRIPT_URL +
+      '?export=pdf' +
+      '&departement=' + encodeURIComponent(dep) +
+      '&email=' + encodeURIComponent(email) +
+      '&_t=' + Date.now();
+
+    const res = await fetch(url);
+    const data = await lireJsonReponse(res);
+
+    if (data.status === 'success') {
+      const win = window.open(data.url, '_blank', 'noopener');
+      if (!win) {
+        messageDiv.style.background = 'transparent';
+        messageDiv.style.padding = '0';
+        messageDiv.innerHTML = '';
+        const lien = document.createElement('a');
+        lien.href = data.url;
+        lien.target = '_blank';
+        lien.rel = 'noopener';
+        lien.textContent = 'Ouvrir le PDF';
+        messageDiv.appendChild(lien);
+      }
+    } else {
+      alert(data.message || 'Erreur PDF');
     }
-  };
+  } catch (err) {
+    alert('Erreur serveur PDF');
+  }
+};
 </script>
 </body>
 </html>
-
-
-
-
