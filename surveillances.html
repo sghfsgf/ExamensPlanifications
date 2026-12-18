@@ -1,13 +1,10 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="style.css">
-  
-<title>Surveillances - SGH Planification</title>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+  <title>Surveillances - SGH Planification</title>
 </head>
 <body>
 
@@ -32,7 +29,6 @@
     border-radius:8px;
     box-shadow:0 2px 6px rgba(0,0,0,0.08);
 ">
-
     <h1 style="
         color:#b85400;
         font-size:24px;
@@ -51,13 +47,10 @@
         line-height:1.8;
     ">
         <li>
-            Les choix sont achevés  
-            <strong>....</strong>
-            <strong></strong>.
+            Les choix sont achevés <strong>....</strong>.
         </li>
-
         <li>
-            A partir du mardi 15 décembre 2026, télécharger automatiquement votre convocation dans la page 
+            À partir du mardi 15 décembre 2026, télécharger automatiquement votre convocation dans la page 
             <code style="
                 background:#f4f4f4;
                 padding:2px 6px;
@@ -66,13 +59,12 @@
                 font-weight:bold;
             ">/Convocations</code>.
         </li>
-
         <li>
             Vérifier les informations puis imprimer votre convocation si nécessaire.
         </li>
     </ol>
-
 </div>
+
 <p style="font-size:14px; color:#475569; margin:0 0 12px;">
   En cas de blocage (WhatsApp, Messenger), ouvrez cette page dans Chrome ou Safari.
 </p>
@@ -99,7 +91,7 @@
          required>
 
   <label for="nomPrenom">
-    Nom et Prenom: Prière de remplir en arabe
+    Nom et Prénom : Prière de remplir en arabe
   </label>
   <input type="text"
          id="nomPrenom"
@@ -123,38 +115,39 @@
 
 </form>
 
-<!-- 🔻 RESULTATS EN BAS -->
+<!-- RESULTATS EN BAS -->
 <div id="resultats" style="margin-top:40px;">
 
-<div id="progressContainer">
-<h1 class="titre-progression">Progression du département</h1>
-<div id="progressBar">0%</div>
-<div id="restant"></div>
-</div>
-<div class="table-scroll">
-  <table id="tableDep">
-    <thead>
-      <tr>
-        <th>Date</th>
-        <th>Nom</th>
-        <th>Département</th>
-        <th>Jour</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
-</div>
+  <div id="progressContainer">
+    <h1 class="titre-progression">Progression du département</h1>
+    <div id="progressBar">0%</div>
+    <div id="restant"></div>
+  </div>
 
-<button id="exportPDFBtn" style="background:red; color:white;">
-Exporter PDF
-</button>
+  <div class="table-scroll">
+    <table id="tableDep">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Nom</th>
+          <th>Département</th>
+          <th>Jour</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <button id="exportPDFBtn" type="button" style="background:red; color:white;">
+    Exporter PDF
+  </button>
 
 </div>
 
 </main>
 
 <footer>
-&copy; 2026 SGH pour Planification et Programmation
+  &copy; 2026 SGH pour Planification et Programmation
 </footer>
 
 <script src="config.js?v=20261218"></script>
@@ -239,6 +232,16 @@ function verifierArabe() {
 cinInput.addEventListener('input', () => {
   cinInput.value = cinInput.value.replace(/\D/g, '').slice(0, 8);
 });
+
+async function lireJsonReponse(res) {
+  const texte = await res.text();
+  try {
+    return JSON.parse(texte);
+  } catch (_) {
+    throw new Error('Réponse non-JSON reçue du serveur');
+  }
+}
+
 async function chargerInitial() {
   if (!SCRIPT_URL) {
     afficherMessage('Configuration manquante : vérifiez config.js.', 'error');
@@ -246,14 +249,9 @@ async function chargerInitial() {
   }
 
   try {
-    const res = await fetch(SCRIPT_URL);
-    const texte = await res.text();
-    let data;
-    try {
-      data = JSON.parse(texte);
-    } catch (_) {
-      throw new Error('Réponse non-JSON (cache, compte Google ou quota)');
-    }
+    const res = await fetch(SCRIPT_URL + '?_t=' + Date.now());
+    const data = await lireJsonReponse(res);
+
     if (!res.ok || data.status === 'error') {
       throw new Error(data.message || 'Erreur serveur');
     }
@@ -284,22 +282,10 @@ async function chargerInitial() {
   }
 }
 
-
 chargerInitial();
 
 emailInput.addEventListener('blur', verifierEtAfficher);
 depSelect.addEventListener('change', verifierEtAfficher);
-
-async function lireJsonReponse(res) {
-  const texte = await res.text();
-  let data;
-  try {
-    data = JSON.parse(texte);
-  } catch (_) {
-    throw new Error('Réponse non-JSON (cache, compte Google ou quota)');
-  }
-  return data;
-}
 
 form.addEventListener('submit', async e => {
   e.preventDefault();
@@ -369,206 +355,169 @@ form.addEventListener('submit', async e => {
     afficherMessage('Envoi en cours...', 'info');
 
     const formData = new FormData();
-    formData.append('formType', 'surveillance');
-    formData.append('nomPrenom', `${cin} - ${nomArabe}`);
-    formData.append('email', email);
-    formData.append('departement', depChoisi);
-    formData.append('jour', jourSelect.value);
-
-    const res = await fetch(SCRIPT_URL, { method: 'POST', body: formData });
-    const data = await lireJsonReponse(res);
-
-    if (data.status === 'error' && data.message === 'Déjà enregistré') {
-      cinsDejaInscrits.add(cin);
-      afficherMessage(MSG_DEJA_CHOISI, 'warning');
-      return;
-    }
-
-    if (!res.ok || data.status !== 'success') {
-      afficherMessage(data.message || 'Erreur lors de l’enregistrement', 'error');
-      return;
-    }
-
-    cinsDejaInscrits.add(cin);
-    cinInput.value = '';
-    nomInput.value = '';
-    jourSelect.value = '';
-
-    await afficherTableau(depChoisi);
-    resultats.scrollIntoView({ behavior: 'smooth' });
-    afficherMessage('Votre choix du jour est bien enregistré.', 'success');
-  } catch (err) {
-    afficherMessage(err.message || 'Erreur serveur', 'error');
-  } finally {
-    submitBtn.disabled = false;
-  }
+formData.append('formType', 'surveillance');
+formData.append('nomPrenom', ${cin} - ${nomArabe});
+formData.append('email', email);
+formData.append('departement', depChoisi);
+formData.append('jour', jourSelect.value);
+const res = await fetch(SCRIPT_URL, { method: 'POST', body: formData });
+const data = await lireJsonReponse(res);
+if (data.status === 'error' && data.message === 'Déjà enregistré') {
+cinsDejaInscrits.add(cin);
+afficherMessage(MSG_DEJA_CHOISI, 'warning');
+return;
+}
+if (!res.ok || data.status !== 'success') {
+afficherMessage(data.message || 'Erreur lors de l’enregistrement', 'error');
+return;
+}
+cinsDejaInscrits.add(cin);
+cinInput.value = '';
+nomInput.value = '';
+jourSelect.value = '';
+await afficherTableau(depChoisi);
+resultats.scrollIntoView({ behavior: 'smooth' });
+afficherMessage('Votre choix du jour est bien enregistré.', 'success');
+} catch (err) {
+afficherMessage(err.message || 'Erreur serveur', 'error');
+} finally {
+submitBtn.disabled = false;
+}
 });
-
 function verifierEtAfficher() {
-  const email = emailInput.value.trim();
-  const dep = depSelect.value;
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-
-  if (!emailOk || !dep) return;
-
-  clearTimeout(window._autoTimer);
-  window._autoTimer = setTimeout(() => {
-    afficherTableau(dep);
-    resultats.scrollIntoView({ behavior: 'smooth' });
-  }, 300);
+const email = emailInput.value.trim();
+const dep = depSelect.value;
+const emailOk = /^[^\s@]+@[^\s@]+.[^\s@]+$/.test(email);
+if (!emailOk || !dep) return;
+clearTimeout(window._autoTimer);
+window._autoTimer = setTimeout(() => {
+afficherTableau(dep);
+resultats.scrollIntoView({ behavior: 'smooth' });
+}, 300);
 }
-
 async function afficherTableau(departement) {
-  if (!departement) return;
-
-  const email = emailInput.value.trim().toLowerCase();
-  if (!email) {
-    afficherMessage("Veuillez saisir l'email du chef", 'error');
-    return;
-  }
-
-  progressContainer.style.display = 'block';
-  tableDep.style.display = 'table';
-
-  try {
-    const res = await fetch(
-      SCRIPT_URL +
-      '?departement=' + encodeURIComponent(departement) +
-      '&email=' + encodeURIComponent(email) +
-      '&_t=' + Date.now()
-    );
-    const texte = await res.text();
-    let data;
-    try {
-      data = JSON.parse(texte);
-    } catch (_) {
-      throw new Error('Réponse non-JSON (cache, compte Google ou quota)');
-    }
-
-    if (!res.ok || data.status === 'error') {
-      afficherMessage(
-        data.message === 'email_dep_error'
-          ? 'Email du chef de département incorrect'
-          : (data.message || 'Erreur serveur'),
-        'error'
-      );
-      return;
-    }
-
-    tbody.innerHTML = '';
-    const nouveauxCins = new Set();
-
-    const liste = data.surveillances || [];
-    if (liste.length === 0) {
-      const tr = document.createElement('tr');
-      const td = document.createElement('td');
-      td.colSpan = 4;
-      td.textContent = "Aucun choix n'est disponible";
-      tr.appendChild(td);
-      tbody.appendChild(tr);
-    } else {
-      liste.forEach(s => {
-        const cinLigne = extraireCinDepuisNom(s.nom);
-        if (cinLigne) nouveauxCins.add(cinLigne);
-
-        const dateObj = s.date ? new Date(s.date) : null;
-        const dateTxt = dateObj && !Number.isNaN(dateObj.getTime())
-          ? dateObj.toLocaleString('fr-TN')
-          : String(s.date || '');
-
-        const tr = document.createElement('tr');
-        const valeurs = [
-          dateTxt,
-          s.nom || '',
-          s.departement || '',
-          s.jour || ''
-        ];
-        valeurs.forEach((val, idx) => {
-          const td = document.createElement('td');
-          if (idx === 1) td.dir = 'auto';
-          td.textContent = val;
-          tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
-      });
-    }
-
-    cinsDejaInscrits = nouveauxCins;
-
-    const inscrits = liste.length;
-    const depInfo = (data.departements || []).find(d => {
-      const nomDep = typeof d === 'string' ? d : (d?.nom || '');
-      return normaliserDep(nomDep) === normaliserDep(departement);
-    });
-
-    const total = typeof depInfo === 'object' && depInfo !== null
-      ? Number(depInfo.nbEnseignants) || 0
-      : 0;
-
-    if (!total) {
-      progressBar.style.width = '0%';
-      progressBar.textContent = `${inscrits} inscrit(s)`;
-      progressBar.style.background = '#64748b';
-      restantDiv.textContent = '';
-      return;
-    }
-
-    const pct = Math.min(100, Math.round((inscrits / total) * 100));
-    progressBar.style.width = pct + '%';
-    progressBar.textContent = pct + '%';
-    progressBar.style.background = pct < 50 ? '#f44336' : pct < 80 ? '#ff9800' : '#4CAF50';
-    restantDiv.textContent = 'Restant : ' + Math.max(0, total - inscrits);
-  } catch (err) {
-    afficherMessage(err.message || 'Erreur serveur', 'error');
-  }
+if (!departement) return;
+const email = emailInput.value.trim().toLowerCase();
+if (!email) {
+afficherMessage("Veuillez saisir l'email du chef", 'error');
+return;
 }
-
-
+progressContainer.style.display = 'block';
+tableDep.style.display = 'table';
+try {
+const res = await fetch(
+SCRIPT_URL +
+'?departement=' + encodeURIComponent(departement) +
+'&email=' + encodeURIComponent(email) +
+'&_t=' + Date.now()
+);
+const data = await lireJsonReponse(res);
+if (!res.ok || data.status === 'error') {
+afficherMessage(
+data.message === 'email_dep_error'
+? 'Email du chef de département incorrect'
+: (data.message || 'Erreur serveur'),
+'error'
+);
+return;
+}
+tbody.innerHTML = '';
+const nouveauxCins = new Set();
+const liste = data.surveillances || [];
+if (liste.length === 0) {
+const tr = document.createElement('tr');
+const td = document.createElement('td');
+td.colSpan = 4;
+td.textContent = "Aucun choix n'est disponible";
+tr.appendChild(td);
+tbody.appendChild(tr);
+} else {
+liste.forEach(s => {
+const cinLigne = extraireCinDepuisNom(s.nom);
+if (cinLigne) nouveauxCins.add(cinLigne);
+const dateObj = s.date ? new Date(s.date) : null;
+const dateTxt = dateObj && !Number.isNaN(dateObj.getTime())
+? dateObj.toLocaleString('fr-TN')
+: String(s.date || '');
+const tr = document.createElement('tr');
+const valeurs = [
+dateTxt,
+s.nom || '',
+s.departement || '',
+s.jour || ''
+];
+valeurs.forEach((val, idx) => {
+const td = document.createElement('td');
+if (idx === 1) td.dir = 'auto';
+td.textContent = val;
+tr.appendChild(td);
+});
+tbody.appendChild(tr);
+});
+}
+cinsDejaInscrits = nouveauxCins;
+const inscrits = liste.length;
+const depInfo = (data.departements || []).find(d => {
+const nomDep = typeof d === 'string' ? d : (d?.nom || '');
+return normaliserDep(nomDep) === normaliserDep(departement);
+});
+const total = typeof depInfo === 'object' && depInfo !== null
+? Number(depInfo.nbEnseignants) || 0
+: 0;
+if (!total) {
+progressBar.style.width = '0%';
+progressBar.textContent = ${inscrits} inscrit(s);
+progressBar.style.background = '#64748b';
+restantDiv.textContent = '';
+return;
+}
+const pct = Math.min(100, Math.round((inscrits / total) * 100));
+progressBar.style.width = pct + '%';
+progressBar.textContent = pct + '%';
+progressBar.style.background = pct < 50 ? '#f44336' : pct < 80 ? '#ff9800' : '#4CAF50';
+restantDiv.textContent = 'Restant : ' + Math.max(0, total - inscrits);
+} catch (err) {
+afficherMessage(err.message || 'Erreur serveur', 'error');
+}
+}
 document.getElementById('exportPDFBtn').onclick = async function () {
-  const dep = depSelect.value;
-  const email = emailInput.value.trim().toLowerCase();
-
-  if (!dep) {
-    alert('Choisir un département');
-    return;
-  }
-  if (!email) {
-    alert('Saisir email chef département');
-    return;
-  }
-
-  try {
-    const url =
-      SCRIPT_URL +
-      '?export=pdf' +
-      '&departement=' + encodeURIComponent(dep) +
-      '&email=' + encodeURIComponent(email) +
-      '&_t=' + Date.now();
-
-    const res = await fetch(url);
-    const data = await res.json();
-
-    if (data.status === 'success') {
-      const win = window.open(data.url, '_blank', 'noopener');
-      if (!win) {
-        messageDiv.style.background = 'transparent';
-        messageDiv.style.padding = '0';
-        messageDiv.innerHTML = '';
-        const lien = document.createElement('a');
-        lien.href = data.url;
-        lien.target = '_blank';
-        lien.rel = 'noopener';
-        lien.textContent = 'Ouvrir le PDF';
-        messageDiv.appendChild(lien);
-      }
-    } else {
-      alert(data.message || 'Erreur PDF');
-    }
-  } catch (err) {
-    alert('Erreur serveur PDF');
-  }
+const dep = depSelect.value;
+const email = emailInput.value.trim().toLowerCase();
+if (!dep) {
+alert('Choisir un département');
+return;
+}
+if (!email) {
+alert('Saisir email chef département');
+return;
+}
+try {
+const url =
+SCRIPT_URL +
+'?export=pdf' +
+'&departement=' + encodeURIComponent(dep) +
+'&email=' + encodeURIComponent(email) +
+'&_t=' + Date.now();
+const res = await fetch(url);
+const data = await lireJsonReponse(res);
+if (data.status === 'success') {
+const win = window.open(data.url, '_blank', 'noopener');
+if (!win) {
+messageDiv.style.background = 'transparent';
+messageDiv.style.padding = '0';
+messageDiv.innerHTML = '';
+const lien = document.createElement('a');
+lien.href = data.url;
+lien.target = '_blank';
+lien.rel = 'noopener';
+lien.textContent = 'Ouvrir le PDF';
+messageDiv.appendChild(lien);
+}
+} else {
+alert(data.message || 'Erreur PDF');
+}
+} catch (err) {
+alert('Erreur serveur PDF');
+}
 };
-</script>
-</body>
-</html>
 
