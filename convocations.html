@@ -177,12 +177,9 @@ footer{
 <!-- ===== SCRIPT ===== -->
 <script src="config.js?v=20261221"></script>
 <script>
-const WEBAPP = (window.APP_CONFIG && window.APP_CONFIG.SCRIPT_URL)
-  ? window.APP_CONFIG.SCRIPT_URL
-  : "https://script.google.com/macros/s/AKfycbyIynV_Q8bjM-y-O6FpS7fNqhbzyVTwFimMGiu8CfVHQai76eXJ0YeKVQUZdYOalisE/exec";
-
+const WEBAPP = (window.APP_CONFIG && window.APP_CONFIG.SCRIPT_URL) || "";
+  
 let enseignantsData = {};
-
 function base64ToBlob(base64, mimeType) {
   const byteCharacters = atob(base64);
   const byteNumbers = new Array(byteCharacters.length);
